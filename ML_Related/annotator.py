@@ -1,4 +1,4 @@
-import cv2
+import cv2  # type: ignore
 
 def annotate_attentive_actions(frame, boxes, labels):
     for box, label in zip(boxes, labels):

@@ -22,6 +22,8 @@ A real-time student attentiveness monitoring system using AI-powered computer vi
 
 ### 1. Start the Backend Server (Node.js/Express)
 
+For sign-up and sign-in, start MongoDB at `mongodb://localhost:27017/classcam` or set `MONGO_URI` in `Backend/.env` to a reachable MongoDB instance.
+
 ```bash
 cd Backend
 npm install
@@ -30,15 +32,29 @@ npm run dev
 
 The backend server will start on `http://localhost:3001`
 
-### 2. Start the ML Backend (Flask + YOLOv5)
+### 2. Start the local-video demo (Flask + YOLOv5)
+
+Supply both files before starting the demo. A fresh clone contains neither file.
+
+| Path from the repository root | What to supply |
+| --- | --- |
+| `ML_Related/best.pt` | A compatible YOLOv5 checkpoint you have permission to use. The attentiveness calculation counts `handraising`, `reading`, `writing`, and `focus`. |
+| `ML_Related/assets/Video.mov` | A video you have permission to use. Create `ML_Related/assets/` and place the file there as `Video.mov`. |
+
+Run from `ML_Related/` so the demo can find both files. The following commands use Python 3.11 on Windows or Linux and install the pinned builds from the [PyTorch CUDA 12.1 wheel index](https://pytorch.org/get-started/previous-versions/).
 
 ```bash
 cd ML_Related
-pip install -r requirements.txt
-python app.py
+python -m pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+python -m pip install -r requirements.txt
+python video.py
 ```
 
-The ML server will start on `http://localhost:5000`
+The ML server listens on `http://localhost:5000`. Other PyTorch builds require adjusting the three `+cu121` pins in a local copy of `requirements.txt`.
+
+[The detector](ML_Related/detector.py) loads `ultralytics/yolov5` through Torch Hub with no pinned revision. On first use, Torch Hub needs network access or an existing cached checkout. The `ML_Related/yolov5` gitlink has no `.gitmodules` mapping and is unused by the detector.
+
+For a live feed, [`app.py`](ML_Related/app.py) uses the same checkpoint and a hard-coded camera URL on a private network. Set that URL locally to a reachable camera stream before running `python app.py` from `ML_Related/`.
 
 ### 3. Start the Frontend (React + Vite + Tailwind CSS)
 
@@ -72,14 +88,15 @@ If you encounter CORS errors, make sure both servers are running:
 ### 404 Errors
 - Ensure both servers are running simultaneously
 - Check that the ports are not being used by other applications
-- Verify the video file exists in `ML_Related/assets/Video.mov`
+
+### Empty demo feed
+Verify that `video.py` is running from `ML_Related/` and that OpenCV can open `assets/Video.mov`.
 
 ### Database Issues
-The backend server can run without MongoDB for development. User data will be stored in memory and reset when the server restarts.
+The backend can start and respond to `/health` while MongoDB is unavailable. Sign-up, sign-in, and user lookup require a working MongoDB connection.
 
 ## Development Notes
 
-- The backend uses in-memory storage for development (no MongoDB required)
 - The backend uses JWT for secure authentication and session management
 - The ML backend uses a YOLOv5 model for action detection and processes video files for demonstration
 - Both servers must be running for the full application to work
@@ -90,7 +107,7 @@ The backend server can run without MongoDB for development. User data will be st
 - Use the dashboard to monitor class engagement and trends.
 
 ## Customization
-- **Model:** Replace `best.pt` in `ML_Related/` with your own YOLOv5 model for different action detection.
+- **Model:** Supply your own compatible YOLOv5 checkpoint as `ML_Related/best.pt`.
 - **Frontend:** Modify or extend React components in `Frontend/src/components/` for custom UI/UX.
 
 ## .gitignore Best Practices
@@ -99,6 +116,12 @@ The backend server can run without MongoDB for development. User data will be st
 - **Recommendation:**
   - Do not commit large video/model files or sensitive data.
   - Keep `.env` and credentials out of version control.
+
+## License and third-party assets
+
+ClassCam’s team-owned source code is licensed under the [GNU Affero General Public License v3.0 only](LICENSE) (`AGPL-3.0-only`). The detector uses [YOLOv5 by Ultralytics](https://github.com/ultralytics/yolov5) under its [upstream AGPL v3 terms](https://github.com/ultralytics/yolov5/blob/master/LICENSE). Redistribution permission for the tracked logo, `Frontend/src/assets/Classcam.png`, is unverified.
+
+The original `best.pt` checkpoint, [SCB-Dataset](https://github.com/Whiffe/SCB-dataset), the custom focus dataset, and classroom footage are outside this source release. The training data and method are described in [Real-Time Student Attentiveness Monitoring System using YOLOv5](https://doi.org/10.65091/icicset.v2i1.29).
 
 ---
 
